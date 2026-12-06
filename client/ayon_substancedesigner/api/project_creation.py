@@ -35,7 +35,8 @@ def parse_graph_from_template(graph_name, project_template, template_filepath):
         template_filepath (str): Substance template filepath
 
     Returns:
-        List[xml.etree.ElementTree.Element]: graph(s) from the select template
+        Optional[xml.etree.ElementTree.Element]: graph from the selected
+            template renamed to `graph_name`, None when not found.
 
     """
     # Parse the template substance file
@@ -43,26 +44,23 @@ def parse_graph_from_template(graph_name, project_template, template_filepath):
     substance_root = substance_tree.getroot()
 
     # Find the <graph> element with the specified identifier
-    graph_element = None
+    available_graphs = []
     for graph in substance_root.findall('.//graph'):
         identifier = graph.find('identifier')
-        if identifier is not None and (
-            identifier.attrib.get('v') == project_template
-            ):
-                graph_element = graph
-                break
+        if identifier is None:
+            continue
+        identifier_name = identifier.attrib.get('v')
+        if identifier_name == project_template:
+            identifier.attrib['v'] = graph_name
+            return graph
+        available_graphs.append(identifier_name)
 
-    if graph_element:
-        identifier_element = graph_element.find('identifier')
-        if identifier.attrib.get('v') == project_template:
-            identifier_element.attrib['v'] = graph_name
-    else:
-        log.warning(
-            f"Graph with identifier '{project_template}' "
-            f"not found in {template_filepath}."
-        )
-
-    return graph_element
+    log.warning(
+        f"Graph '{graph_name}' is not created: template graph "
+        f"'{project_template}' not found in '{template_filepath}'. "
+        f"Graphs in that file: {', '.join(available_graphs) or 'none'}."
+    )
+    return None
 
 
 def parse_dependencies_from_template(template_filepath):
@@ -205,14 +203,16 @@ def create_project_with_from_template(project_settings=None):
                 custom_template = project_template_setting["custom_template"]
                 project_template = custom_template["custom_template_graph"]
                 if not project_template:
-                    log.warning("Project template not set. "
-                                "Skipping project creation.")
+                    log.warning(
+                        f"Graph '{graph_name}' is not created: "
+                        "custom template graph name is not set.")
                     continue
 
                 path = custom_template["custom_template_path"]
                 if not path:
-                    log.warning("Template path not filled. "
-                                "Skipping project creation.")
+                    log.warning(
+                        f"Graph '{graph_name}' is not created: "
+                        "custom template path is not set.")
                     continue
                 folder_entity, task_entity = _get_current_context_entities(
                     context)
@@ -221,8 +221,9 @@ def create_project_with_from_template(project_settings=None):
                 )
                 if not os.path.exists(template_filepath):
                     log.warning(
-                        f"Template path '{template_filepath}' "
-                        "does not exist yet.")
+                        f"Graph '{graph_name}' is not created: "
+                        f"template path '{template_filepath}' "
+                        "does not exist.")
                     continue
         else:
             task_type_template = project_template_setting["task_type_template"]
