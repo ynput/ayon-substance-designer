@@ -26,8 +26,6 @@ def template_workflow_enum():
          "value": "scan_metallic_roughness"},
         {"label": "Scan Processing - Specular Glossiness",
          "value": "scan_specular_glossiness"},
-        {"label": "Scan Processing - Specular Glossiness",
-         "value": "scan_specular_glossiness"},
         {"label": "AxF to Metallic Roughness",
          "value": "axf_to_metallic_roughness"},
         {"label": "AxF to Specular Glossiness",
