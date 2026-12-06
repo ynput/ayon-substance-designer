@@ -44,7 +44,7 @@ class CollectTextureSet(pyblish.api.InstancePlugin):
                 )
                 if not map_identifiers:
                     raise KnownPublishError(
-                        f"Selected output maps {selected_map_identifiers}"
+                        f"Selected output maps {selected_map_identifiers} "
                         f"not found in the graph: {graph_name}"
                     )
 
