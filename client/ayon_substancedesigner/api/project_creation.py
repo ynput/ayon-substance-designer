@@ -251,8 +251,9 @@ def create_project_with_from_template(project_settings=None):
 
         parsed_graph = parse_graph_from_template(
             graph_name, project_template, template_filepath)
-        if parsed_graph is not None:
-            parsed_graph_names.append(parsed_graph)
+        if parsed_graph is None:
+            continue
+        parsed_graph_names.append(parsed_graph)
 
         output_res_by_graphs[graph_name] = (
             project_template_setting["default_texture_resolution"]
