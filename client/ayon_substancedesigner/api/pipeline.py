@@ -67,7 +67,8 @@ class SubstanceDesignerHost(HostBase, IWorkfileHost, ILoadHost, IPublishHost):
 
         last_workfile = os.environ.get("AYON_LAST_WORKFILE", "")
         should_create_from_template = (
-            not last_workfile
+            os.environ.get("AYON_OPEN_LAST_WORKFILE") == "0"
+            or not last_workfile
             or not os.path.exists(last_workfile)
         )
         if should_create_from_template:
