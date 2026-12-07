@@ -65,11 +65,24 @@ class SubstanceDesignerHost(HostBase, IWorkfileHost, ILoadHost, IPublishHost):
         log.info("Installing menu ... ")
         self._install_menu()
 
-        if os.environ["AVALON_OPEN_LAST_WORKFILE"] == "0":
-            create_project_with_from_template()
-        last_workfile = os.environ["AYON_LAST_WORKFILE"]
-        if not os.path.exists(last_workfile):
-            create_project_with_from_template()
+        open_last_workfile = (
+            os.environ.get("AYON_OPEN_LAST_WORKFILE")
+            or os.environ.get("AVALON_OPEN_LAST_WORKFILE")
+        )
+        last_workfile = os.environ.get("AYON_LAST_WORKFILE", "")
+        should_create_from_template = (
+            open_last_workfile == "0"
+            or not last_workfile
+            or not os.path.exists(last_workfile)
+        )
+        if should_create_from_template:
+            try:
+                create_project_with_from_template()
+            except Exception:
+                log.warning(
+                    "Failed to create project from template.",
+                    exc_info=True,
+                )
 
         self._has_been_setup = True
 
