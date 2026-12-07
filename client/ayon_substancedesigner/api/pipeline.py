@@ -3,9 +3,6 @@
 import os
 import logging
 
-# Substance 3D Designer modules
-import sd
-
 import pyblish.api
 
 from ayon_core.host import HostBase, IWorkfileHost, ILoadHost, IPublishHost
@@ -190,14 +187,9 @@ class SubstanceDesignerHost(HostBase, IWorkfileHost, ILoadHost, IPublishHost):
     def _uninstall_menu(self):
         if self.menu:
             tab_menu_label = os.environ.get("AYON_MENU_LABEL") or "AYON"
-            ctx = sd.getContext()
-            sd_app = ctx.getSDApplication()
-            ui_mgr = sd_app.getQtForPythonUIMgr()
-            # Delete the menu
-            if ui_mgr.findMenuFromObjectName() == tab_menu_label:
+            ui_mgr = qt_ui_manager()
+            if ui_mgr.findMenuFromObjectName(tab_menu_label) is not None:
                 ui_mgr.deleteMenu(objectName=tab_menu_label)
-
-            self.menu.destroy()
 
         self.menu = None
 
