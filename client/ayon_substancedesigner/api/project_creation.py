@@ -26,6 +26,10 @@ from ayon_substancedesigner.api.lib import get_sd_graph_by_name
 
 log = logging.getLogger("ayon_substancedesigner")
 
+_TEMPLATE_ALIASES = {
+    "sample_filter": "sampler_filter",
+}
+
 
 def parse_graph_from_template(graph_name, project_template, template_filepath):
     """Parse graph by project template name from Substance template file
@@ -52,9 +56,9 @@ def parse_graph_from_template(graph_name, project_template, template_filepath):
                 graph_element = graph
                 break
 
-    if graph_element:
+    if graph_element is not None:
         identifier_element = graph_element.find('identifier')
-        if identifier.attrib.get('v') == project_template:
+        if identifier_element is not None:
             identifier_element.attrib['v'] = graph_name
     else:
         log.warning(
@@ -80,7 +84,11 @@ def parse_dependencies_from_template(template_filepath):
     substance_tree = etree.parse(template_filepath)
     substance_root = substance_tree.getroot()
 
-    for element in substance_root.find('.//dependencies'):
+    deps_element = substance_root.find('.//dependencies')
+    if deps_element is None:
+        return dependencies
+
+    for element in deps_element:
         dependencies.append(element)
     return dependencies
 
@@ -189,24 +197,30 @@ def create_project_with_from_template(project_settings=None):
     parsed_graph_names = []
     output_res_by_graphs = {}
     parsed_dependencies = []
+    seen_dependency_keys = set()
     for project_template_setting in project_template_settings:
         graph_name = project_template_setting["grpah_name"]
         if project_template_setting["template_type"] == (
             "default_substance_template"
+        ):
+            raw_template = project_template_setting.get(
+                "default_substance_template"
+            )
+            project_template = _TEMPLATE_ALIASES.get(
+                raw_template, raw_template
+            )
+            template_filepath = get_template_filename_from_project(
+                resources_dir, project_template
+            )
+            if (
+                not template_filepath
+                or not os.path.exists(template_filepath)
             ):
-                project_template = project_template_setting.get(
-                    "default_substance_template")
-                template_filepath = get_template_filename_from_project(
-                    resources_dir, project_template
+                log.warning(
+                    f"Graph '{graph_name}' is not created: no Substance "
+                    f"template file found for '{raw_template}'."
                 )
-                if (
-                    not template_filepath
-                    or not os.path.exists(template_filepath)
-                ):
-                    log.warning(
-                        f"Graph '{graph_name}' is not created: no Substance "
-                        f"template file found for '{project_template}'.")
-                    continue
+                continue
         elif project_template_setting["template_type"] == (
             "custom_template"
             ):
@@ -265,7 +279,18 @@ def create_project_with_from_template(project_settings=None):
         )
         parsed_dependency_paths = parse_dependencies_from_template(
             template_filepath)
-        parsed_dependencies.extend(parsed_dependency_paths)
+        for dependency in parsed_dependency_paths:
+            dep_filename = dependency.find("filename")
+            dep_uid = dependency.find("uid")
+            dep_key = (
+                dep_filename.attrib.get("v")
+                if dep_filename is not None else None,
+                dep_uid.attrib.get("v")
+                if dep_uid is not None else None,
+            )
+            if dep_key not in seen_dependency_keys:
+                seen_dependency_keys.add(dep_key)
+                parsed_dependencies.append(dependency)
 
     if not parsed_graph_names:
         return
@@ -293,62 +318,32 @@ def get_template_filename_from_project(resources_dir,
     """Get template filename from ayon project settings
 
     Args:
-        resources_dir (sd.api.sdapplication.SDApplicationPath): resources dir
+        resources_dir (str): Substance Designer resources directory.
         project_template (str): project template name
 
     Returns:
-        str: absolute filepath of the sbs template file.
+        str | None: absolute filepath of the sbs template file, or None.
     """
+    target_template = _TEMPLATE_ALIASES.get(project_template, project_template)
     templates_dir = os.path.join(resources_dir, "templates")
-    if project_template == "empty":
-        return os.path.join(templates_dir, "01_empty.sbs")
-    if project_template in [
-        "metallic_roughness",
-        "metallic_roughness_anisotropy",
-        "metallic_roughness_coated",
-        "metallic_roughness_sheen",
-        "adobe_standard_material"
-    ]:
-        return os.path.join(
-            templates_dir, "02_pbr_metallic_roughness.sbs")
-    elif project_template == "specular_glossiness":
-        return os.path.join(
-            templates_dir, "03_pbr_specular_glossiness.sbs")
-    elif project_template == "blinn":
-        return os.path.join(
-            templates_dir, "04_blinn.sbs")
-    elif project_template == "scan_metallic_roughness":
-        return os.path.join(
-            templates_dir, "05_scan_pbr_metallic_roughness.sbs")
-    elif project_template == "scan_specular_glossiness":
-        return os.path.join(
-            templates_dir, "06_scan_pbr_specular_glossiness.sbs")
-    elif project_template == "axf_to_metallic_roughness":
-        return os.path.join(
-            templates_dir, "07_axf_to_pbr_metallic_roughness.sbs")
-    elif project_template == "axf_to_specular_glossiness":
-        return os.path.join(
-            templates_dir, "08_axf_to_pbr_specular_glossiness.sbs")
-    elif project_template == "axf_to_axf":
-        return os.path.join(
-            templates_dir, "09_axf_to_axf.sbs")
-    elif project_template == "studio_panorama":
-        return os.path.join(
-            templates_dir, "10_studio_panorama.sbs")
-    elif project_template in [
-        "sp_filter_generic",
-        "sp_filter_specific",
-        "sp_filter_channel_mesh_maps",
-        "sp_generator_mesh_maps"
-    ]:
-        return os.path.join(
-            templates_dir, "11_substance_painter.sbs")
-    elif project_template == "sample_filter":
-        return os.path.join(
-            templates_dir, "12_substance_sampler.sbs")
-    elif project_template == "clo_metallic_roughness":
-        return os.path.join(
-            templates_dir, "13_clo_metallic_roughness.sbs")
+    if not target_template or not os.path.isdir(templates_dir):
+        return None
+
+    for filename in sorted(os.listdir(templates_dir)):
+        if not filename.endswith(".sbs"):
+            continue
+        template_path = os.path.join(templates_dir, filename)
+        try:
+            tree = etree.parse(template_path)
+        except (etree.ParseError, OSError):
+            continue
+        for graph in tree.getroot().findall(".//graph"):
+            identifier = graph.find("identifier")
+            if (
+                identifier is not None
+                and identifier.attrib.get("v") == target_template
+            ):
+                return template_path
 
     return None
 
@@ -385,9 +380,16 @@ def set_output_resolution_by_graphs(resolution_size_by_graphs):
     """
     for graph_name, res_size in resolution_size_by_graphs.items():
         graph = get_sd_graph_by_name(graph_name)
+        if graph is None:
+            log.warning(
+                f"Graph '{graph_name}' not found to set output resolution."
+            )
+            continue
         output_size = graph.getPropertyFromId(
                 "$outputsize", SDPropertyCategory.Input
         )
+        if output_size is None:
+            continue
         graph.setPropertyInheritanceMethod(
             output_size, SDPropertyInheritanceMethod.Absolute
         )
