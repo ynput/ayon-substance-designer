@@ -80,6 +80,7 @@ class SubstanceLoadProjectImage(load.LoaderPlugin):
         }
         identifier = self.import_texture(
             filepath, context, current_package, resource_embed_method)
+        remove_container_metadata(container)
         imprint(
             current_package,
             container["name"],
