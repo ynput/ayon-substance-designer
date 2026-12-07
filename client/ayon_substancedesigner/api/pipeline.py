@@ -65,14 +65,9 @@ class SubstanceDesignerHost(HostBase, IWorkfileHost, ILoadHost, IPublishHost):
         log.info("Installing menu ... ")
         self._install_menu()
 
-        open_last_workfile = (
-            os.environ.get("AYON_OPEN_LAST_WORKFILE")
-            or os.environ.get("AVALON_OPEN_LAST_WORKFILE")
-        )
         last_workfile = os.environ.get("AYON_LAST_WORKFILE", "")
         should_create_from_template = (
-            open_last_workfile == "0"
-            or not last_workfile
+            not last_workfile
             or not os.path.exists(last_workfile)
         )
         if should_create_from_template:
