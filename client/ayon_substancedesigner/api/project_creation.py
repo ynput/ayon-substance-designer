@@ -199,6 +199,14 @@ def create_project_with_from_template(project_settings=None):
                 template_filepath = get_template_filename_from_project(
                     resources_dir, project_template
                 )
+                if (
+                    not template_filepath
+                    or not os.path.exists(template_filepath)
+                ):
+                    log.warning(
+                        f"Graph '{graph_name}' is not created: no Substance "
+                        f"template file found for '{project_template}'.")
+                    continue
         elif project_template_setting["template_type"] == (
             "custom_template"
             ):
