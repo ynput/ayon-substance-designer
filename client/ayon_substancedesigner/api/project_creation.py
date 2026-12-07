@@ -19,7 +19,7 @@ from ayon_core.pipeline import (
     get_current_context
 )
 from ayon_core.pipeline.template_data import get_template_data
-from ayon_core.lib import StringTemplate, filter_profiles
+from ayon_core.lib import StringTemplate
 from ayon_core.settings import get_current_project_settings
 from ayon_substancedesigner.api.lib import get_sd_graph_by_name
 
@@ -197,6 +197,14 @@ def create_project_with_from_template(project_settings=None):
                 template_filepath = get_template_filename_from_project(
                     resources_dir, project_template
                 )
+                if (
+                    not template_filepath
+                    or not os.path.exists(template_filepath)
+                ):
+                    log.warning(
+                        f"Graph '{graph_name}' is not created: no Substance "
+                        f"template file found for '{project_template}'.")
+                    continue
         elif project_template_setting["template_type"] == (
             "custom_template"
             ):
@@ -228,14 +236,12 @@ def create_project_with_from_template(project_settings=None):
         else:
             task_type_template = project_template_setting["task_type_template"]
             folder_entity, task_entity = _get_current_context_entities(context)
-            filter_data = {
-                "task_types": task_type_template["task_types"]
-            }
-            matched_task_type = filter_profiles(
-                project_template_settings, filter_data, logger=log)
-            if not matched_task_type:
-                log.warning("No matching task_type found. "
-                            "Skipping project creation.")
+            task_types = task_type_template["task_types"]
+            task_type = task_entity["taskType"]
+            if task_types and task_type not in task_types:
+                log.info(
+                    f"Graph '{graph_name}' is not created: task type "
+                    f"'{task_type}' is not one of {task_types}.")
                 continue
 
             path = task_type_template["path"]
