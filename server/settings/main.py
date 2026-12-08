@@ -156,7 +156,7 @@ class ProjectTemplatesModel(BaseSettingsModel):
 
 class ProjectTemplateSettingModel(BaseSettingsModel):
     project_templates: list[ProjectTemplatesModel] = SettingsField(
-        default_factory=ProjectTemplatesModel,
+        default_factory=list,
         title="Project Templates"
     )
 
