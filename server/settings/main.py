@@ -156,7 +156,7 @@ class ProjectTemplatesModel(BaseSettingsModel):
 
 class ProjectTemplateSettingModel(BaseSettingsModel):
     project_templates: list[ProjectTemplatesModel] = SettingsField(
-        default_factory=ProjectTemplatesModel,
+        default_factory=list,
         title="Project Templates"
     )
 
@@ -177,6 +177,7 @@ class ProductTypeItemModel(BaseSettingsModel):
 class CreateTextureSettings(BaseSettingsModel):
     review : bool = SettingsField(False, title="Review")
     exportFileFormat: str = SettingsField(
+        "",
         enum_resolver=image_format_enum,
         title="Image Output File Type")
     product_type_items: list[ProductTypeItemModel] = SettingsField(
