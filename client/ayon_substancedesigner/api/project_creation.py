@@ -26,10 +26,6 @@ from ayon_substancedesigner.api.lib import get_sd_graph_by_name
 
 log = logging.getLogger("ayon_substancedesigner")
 
-_TEMPLATE_ALIASES = {
-    "sample_filter": "sampler_filter",
-}
-
 
 def parse_graph_from_template(graph_name, project_template, template_filepath):
     """Parse graph by project template name from Substance template file
@@ -201,11 +197,8 @@ def create_project_with_from_template(project_settings=None):
         if project_template_setting["template_type"] == (
             "default_substance_template"
         ):
-            raw_template = project_template_setting.get(
+            project_template = project_template_setting.get(
                 "default_substance_template"
-            )
-            project_template = _TEMPLATE_ALIASES.get(
-                raw_template, raw_template
             )
             template_filepath = get_template_filename_from_project(
                 resources_dir, project_template
@@ -216,7 +209,7 @@ def create_project_with_from_template(project_settings=None):
             ):
                 log.warning(
                     f"Graph '{graph_name}' is not created: no Substance "
-                    f"template file found for '{raw_template}'."
+                    f"template file found for '{project_template}'."
                 )
                 continue
         elif project_template_setting["template_type"] == (
@@ -326,9 +319,8 @@ def get_template_filename_from_project(resources_dir,
     Returns:
         str | None: absolute filepath of the sbs template file, or None.
     """
-    target_template = _TEMPLATE_ALIASES.get(project_template, project_template)
     templates_dir = os.path.join(resources_dir, "templates")
-    if not target_template or not os.path.isdir(templates_dir):
+    if not project_template or not os.path.isdir(templates_dir):
         return None
 
     for filename in sorted(os.listdir(templates_dir)):
@@ -343,7 +335,7 @@ def get_template_filename_from_project(resources_dir,
             identifier = graph.find("identifier")
             if (
                 identifier is not None
-                and identifier.attrib.get("v") == target_template
+                and identifier.attrib.get("v") == project_template
             ):
                 return template_path
 
